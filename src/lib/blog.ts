@@ -1,9 +1,13 @@
 import 'server-only';
-import { cacheLife } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import { microcmsClient } from '@/lib/microcms';
 import type { BlogArticle } from '@/types/blog';
 
 export const BLOG_PAGE_SIZE = 10;
+
+// 記事を取得するキャッシュにはすべてこのタグを付け、microCMS の Webhook（/api/revalidate）で公開・更新・削除のたびに破棄する。
+// cacheLife の数分ごとの取り直しは、Webhook が届かなかったときの備えとして残す
+export const BLOG_CACHE_TAG = 'blogs';
 
 // 一覧と前後の記事で同じ並び（新しい順）にする
 const blogOrders = '-publishedAt,-createdAt,id';
@@ -11,6 +15,7 @@ const blogOrders = '-publishedAt,-createdAt,id';
 export async function getBlogCategories(): Promise<string[]> {
   'use cache';
   cacheLife('minutes');
+  cacheTag(BLOG_CACHE_TAG);
 
   // 本文を取得せず、公開記事で使われているカテゴリだけを集める。
   const articles = await microcmsClient.getAllContents<Pick<BlogArticle, 'category'>>({
@@ -23,6 +28,7 @@ export async function getBlogCategories(): Promise<string[]> {
 export async function getBlogArticles(page = 1, category = '') {
   'use cache';
   cacheLife('minutes');
+  cacheTag(BLOG_CACHE_TAG);
 
   return microcmsClient.getList<Omit<BlogArticle, 'body'>>({
     endpoint: 'blogs',
@@ -40,6 +46,7 @@ export async function getBlogArticles(page = 1, category = '') {
 export async function getBlogArticleIds(): Promise<string[]> {
   'use cache';
   cacheLife('minutes');
+  cacheTag(BLOG_CACHE_TAG);
 
   return microcmsClient.getAllContentIds({ endpoint: 'blogs' });
 }
@@ -49,6 +56,7 @@ export async function getBlogArticleIds(): Promise<string[]> {
 export async function getBlogArticleHeadlines() {
   'use cache';
   cacheLife('minutes');
+  cacheTag(BLOG_CACHE_TAG);
 
   return microcmsClient.getAllContents<Pick<BlogArticle, 'title' | 'category'>>({
     endpoint: 'blogs',
@@ -87,6 +95,7 @@ export async function getAdjacentBlogArticles(id: string) {
 export async function getBlogArticle(id: string): Promise<BlogArticle | undefined> {
   'use cache';
   cacheLife('minutes');
+  cacheTag(BLOG_CACHE_TAG);
 
   // microCMS のコンテンツ ID は英数字・-・_ だけなので、それ以外の URL は API を呼ばずに見つからない扱いにする
   if (!/^[\w-]+$/.test(id)) {
