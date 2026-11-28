@@ -1,11 +1,15 @@
 import 'server-only';
-import { cacheLife } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import { microcmsClient } from '@/lib/microcms';
 import type { Work } from '@/types/work';
+
+// 作品を取得するキャッシュに付けるタグ。microCMS の Webhook（/api/revalidate）で公開・更新・削除のたびに破棄する
+export const WORKS_CACHE_TAG = 'works';
 
 export async function getWorks(): Promise<Work[]> {
   'use cache';
   cacheLife('minutes');
+  cacheTag(WORKS_CACHE_TAG);
 
   // 作品が増えても取りこぼさないよう、件数上限のある getList ではなく全件取得する
   const works = await microcmsClient.getAllContents<Work>({

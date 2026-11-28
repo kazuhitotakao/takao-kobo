@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Geist_Mono } from "next/font/google";
+import { RefreshOnResume } from "@/components/refresh-on-resume";
 import { createPageMetadata, siteDescription, siteName, siteUrl } from "@/lib/metadata";
 import "./globals.css";
 
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
+        <RefreshOnResume />
         <Analytics />
       </body>
     </html>
